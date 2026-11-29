@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: carts
+  namespace: retail-store
+spec:
+  selector:
+    app: carts
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: carts
+  labels:
+    app: carts
+  namespace: retail-store
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: carts
+  template:
+    metadata:
+      labels: 
+        app: carts
+    spec: 
+      containers:
+        - name: carts
+          image: ghcr.io/chaitreya/cart:6d7cecfb3128a8d3a5d944ddaca9c406a06d7256
+          ports:
+            - containerPort: 8080
+          env:
+            - name: RETAIL_CART_PERSISTENCE_PROVIDER
+              valueFrom:
+                configMapKeyRef:
+                  name: retail-store-config
+                  key: RETAIL_CART_PERSISTENCE_PROVIDER
+            - name: RETAIL_CART_PERSISTENCE_DYNAMODB_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: retail-store-config
+                  key: RETAIL_CART_PERSISTENCE_DYNAMODB_ENDPOINT
+            - name: RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE
+              valueFrom:
+                configMapKeyRef:
+                  name: retail-store-config
+                  key: RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: retail-store-config
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: retail-store-config
+                  key: AWS_REGION
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom: 
+                secretKeyRef:
+                  name: retail-store-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+          readinessProbe:
+            httpGet: 
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3

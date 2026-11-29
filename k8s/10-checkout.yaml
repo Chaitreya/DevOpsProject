@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout
+  namespace: retail-store
+spec:
+  selector:
+    app: checkout
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout
+  labels:
+    app: checkout
+  namespace: retail-store
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: checkout
+  template:
+    metadata:
+      labels: 
+        app: checkout
+    spec: 
+      containers:
+        - name: checkout
+          image: ghcr.io/chaitreya/checkout:6d7cecfb3128a8d3a5d944ddaca9c406a06d7256
+          ports:
+            - containerPort: 8080
+          env:
+            - name: RETAIL_CHECKOUT_PERSISTENCE_PROVIDER
+              valueFrom:
+                configMapKeyRef:
+                  name: retail-store-config
+                  key: RETAIL_CHECKOUT_PERSISTENCE_PROVIDER
+            - name: RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: retail-store-config
+                  key: RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL
+            - name: RETAIL_CHECKOUT_ENDPOINTS_ORDERS
+              valueFrom:
+                configMapKeyRef:
+                  name: retail-store-config
+                  key: RETAIL_CHECKOUT_ENDPOINTS_ORDERS
+          readinessProbe:
+            httpGet: 
+              path: /health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
