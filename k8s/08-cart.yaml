@@ -10,9 +10,7 @@ spec:
     - protocol: TCP
       port: 8080
       targetPort: 8080
-
 ---
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,12 +25,12 @@ spec:
       app: carts
   template:
     metadata:
-      labels: 
+      labels:
         app: carts
-    spec: 
+    spec:
       containers:
         - name: carts
-          image: ghcr.io/chaitreya/cart:6d7cecfb3128a8d3a5d944ddaca9c406a06d7256
+          image: ghcr.io/chaitreya/cart:24e0312e63aaa6d6947d9e90ae507f3cacfd9ec9
           ports:
             - containerPort: 8080
           env:
@@ -62,12 +60,12 @@ spec:
                   name: retail-store-config
                   key: AWS_REGION
             - name: AWS_SECRET_ACCESS_KEY
-              valueFrom: 
+              valueFrom:
                 secretKeyRef:
                   name: retail-store-secrets
                   key: AWS_SECRET_ACCESS_KEY
           readinessProbe:
-            httpGet: 
+            httpGet:
               path: /actuator/health
               port: 8080
             initialDelaySeconds: 20
