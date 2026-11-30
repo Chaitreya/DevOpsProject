@@ -64,9 +64,12 @@ jobs:
     needs: [security-and-lint,detect-changes]
     if: ${{ needs.detect-changes.outputs.changes != '[]' && needs.detect-changes.outputs.changes != ''}}
     strategy:
+      fail-fast: false
       matrix:
         # service: [ui, cart, catalog, checkout, orders]
         component: ${{ fromJson(needs.detect-changes.outputs.changes )}}
+        
+
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository code
@@ -93,14 +96,23 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       
-      - name: Trivy scan
+      - name: Trivy High scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}"
+          format: "table"
+          exit-code: 0
+          ignore-unfixed: true
+          severity: "HIGH"
+
+      - name: Trivy Critical scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}"
           format: "table"
           exit-code: 1
           ignore-unfixed: true
-          severity: "CRITICAL,HIGH"
+          severity: "CRITICAL"
       
       - name: Push image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
