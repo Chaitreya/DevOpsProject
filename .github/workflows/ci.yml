@@ -1,12 +1,40 @@
 name: CI Pipeline
 
-on: push
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
   packages: write
+  security-events: write
 
 jobs:
+
+  security-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret Scanning (GitLeaks)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Kubernetes Manifest Validation (Kubeconform)
+        uses: docker://ghcr.io/yannh/kubeconform:latest
+        with: 
+          args: -summary -strict k8s/
+      
+      - name: Dockerfile Linting (Hadolint)
+        run: | 
+          for df in src/*/Dockerfile; do 
+            docker run --rm -i hadolint/hadolint < "$df"
+          done
 
   detect-changes:
     runs-on: ubuntu-latest
@@ -33,18 +61,22 @@ jobs:
               - 'src/checkout/**'
 
   build-and-push:
-    needs: detect-changes
+    needs: [security-and-lint,detect-changes]
     if: ${{ needs.detect-changes.outputs.changes != '[]' && needs.detect-changes.outputs.changes != ''}}
     strategy:
+      fail-fast: false
       matrix:
         # service: [ui, cart, catalog, checkout, orders]
         component: ${{ fromJson(needs.detect-changes.outputs.changes )}}
+        
+
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository code
         uses: actions/checkout@v4
 
       - name: Login to ghcr
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -58,14 +90,37 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: "./src/${{ matrix.component }}"
-          push: true
+          push: false
+          load: true
           tags: ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      
+      - name: Trivy High scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}"
+          format: "table"
+          exit-code: 0
+          ignore-unfixed: true
+          severity: "HIGH"
 
+      - name: Trivy Critical scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}"
+          format: "table"
+          exit-code: 1
+          ignore-unfixed: true
+          severity: "CRITICAL"
+      
+      - name: Push image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker push ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}
 
   update-manifests:
     needs: [detect-changes, build-and-push]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout current branch

@@ -12,7 +12,7 @@ FROM gcr.io/distroless/base-debian12:nonroot
 
 WORKDIR /app
 COPY --from=builder /app/main ./
-USER nonroot:nonroot
+USER 65532:65532
 
 EXPOSE 8080
 CMD [ "./main" ]
