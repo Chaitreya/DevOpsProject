@@ -10,9 +10,7 @@ spec:
     - protocol: TCP
       port: 8080
       targetPort: 8080
-
 ---
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,12 +25,12 @@ spec:
       app: catalog
   template:
     metadata:
-      labels: 
+      labels:
         app: catalog
-    spec: 
+    spec:
       containers:
         - name: catalog
-          image: ghcr.io/chaitreya/catalog:6d7cecfb3128a8d3a5d944ddaca9c406a06d7256
+          image: ghcr.io/chaitreya/catalog:9c4919f29072330a3ca40b5d3b060748460a1a1c
           ports:
             - containerPort: 8080
           env:
@@ -57,12 +55,12 @@ spec:
                   name: retail-store-config
                   key: MYSQL_USER
             - name: RETAIL_CATALOG_PERSISTENCE_PASSWORD
-              valueFrom: 
+              valueFrom:
                 secretKeyRef:
                   name: retail-store-secrets
                   key: MYSQL_PASSWORD
           readinessProbe:
-            httpGet: 
+            httpGet:
               path: /health
               port: 8080
             initialDelaySeconds: 20

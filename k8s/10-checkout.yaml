@@ -10,9 +10,7 @@ spec:
     - protocol: TCP
       port: 8080
       targetPort: 8080
-
 ---
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,12 +25,12 @@ spec:
       app: checkout
   template:
     metadata:
-      labels: 
+      labels:
         app: checkout
-    spec: 
+    spec:
       containers:
         - name: checkout
-          image: ghcr.io/chaitreya/checkout:6d7cecfb3128a8d3a5d944ddaca9c406a06d7256
+          image: ghcr.io/chaitreya/checkout:9c4919f29072330a3ca40b5d3b060748460a1a1c
           ports:
             - containerPort: 8080
           env:
@@ -52,7 +50,7 @@ spec:
                   name: retail-store-config
                   key: RETAIL_CHECKOUT_ENDPOINTS_ORDERS
           readinessProbe:
-            httpGet: 
+            httpGet:
               path: /health
               port: 8080
             initialDelaySeconds: 20
