@@ -36,7 +36,7 @@ spec:
             - containerPort: 6379
           readinessProbe:
             exec:
-              command: ["sh", "-c" , "redis-cli", "ping"]
+              command: ["redis-cli", "ping"]
             initialDelaySeconds: 20
             periodSeconds: 15
             timeoutSeconds: 3
