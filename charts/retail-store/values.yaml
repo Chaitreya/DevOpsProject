@@ -1,0 +1,361 @@
+global:
+  imageRegistry: ghcr.io/chaitreya
+
+config:
+  MYSQL_DATABASE: "catalogdb"
+  MYSQL_USER: "catalog_user"
+  POSTGRES_USER: "postgres"
+  POSTGRES_DB: "orders"
+  RABBITMQ_DEFAULT_USER: "rabbit_user"
+  RETAIL_CATALOG_PERSISTENCE_PROVIDER: "mysql"
+  RETAIL_CATALOG_PERSISTENCE_ENDPOINT: "catalog-db:3306"
+  RETAIL_CART_PERSISTENCE_PROVIDER: "dynamodb"
+  RETAIL_CART_PERSISTENCE_DYNAMODB_ENDPOINT: "http://carts-db:8000"
+  RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE: "true"
+  AWS_ACCESS_KEY_ID: "dummy"
+  AWS_REGION: "us-east-1"
+  RETAIL_ORDERS_PERSISTENCE_PROVIDER: "postgres" 
+  RETAIL_ORDERS_PERSISTENCE_ENDPOINT: "orders-db:5432"
+  RETAIL_ORDERS_MESSAGING_PROVIDER: "rabbitmq"
+  RETAIL_ORDERS_MESSAGING_RABBITMQ_ADDRESSES: "orders-messaging:5672"
+  RETAIL_CHECKOUT_PERSISTENCE_PROVIDER: "redis"
+  RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL: "redis://checkout-redis:6379"
+  RETAIL_CHECKOUT_ENDPOINTS_ORDERS: "http://orders:8080"
+  RETAIL_UI_ENDPOINTS_CATALOG: "http://catalog:8080"
+  RETAIL_UI_ENDPOINTS_CARTS: "http://carts:8080"
+  RETAIL_UI_ENDPOINTS_CHECKOUT: "http://checkout:8080"
+
+secret:
+  MYSQL_PASSWORD: "catalog_pass"
+  MYSQL_ROOT_PASSWORD: "root_pass"
+  POSTGRES_PASSWORD: "orders_password"
+  RABBITMQ_DEFAULT_PASS: "rabbit_pass"
+  AWS_SECRET_ACCESS_KEY: "dummy"
+
+services:
+  ui:
+    replicaCount: 1
+    image: 
+      repository: ui
+      tag: "3401c8d15541de5118cf996e54c17751aef81507"
+    service:
+      type: NodePort
+      port: 80
+      targetPort: 8080
+      nodePort: 30001
+      containerPort: 8080
+      readinessProbePath: /actuator/health
+      env:  
+        - name: RETAIL_UI_ENDPOINTS_CATALOG
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_UI_ENDPOINTS_CATALOG
+        - name: RETAIL_UI_ENDPOINTS_CARTS
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_UI_ENDPOINTS_CARTS
+        - name: RETAIL_UI_ENDPOINTS_CHECKOUT
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_UI_ENDPOINTS_CHECKOUT
+        - name: RETAIL_UI_ENDPOINTS_ORDERS
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CHECKOUT_ENDPOINTS_ORDERS 
+
+  catalog: 
+    replicaCount: 1
+    image:
+      repository: catalog
+      tag: 9c4919f29072330a3ca40b5d3b060748460a1a1c
+    service:
+      type: ClusterIP
+      port: 8080
+      targetPort: 8080
+      containerPort: 8080
+      readinessProbePath: /health
+      env:
+        - name: RETAIL_CATALOG_PERSISTENCE_PROVIDER
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CATALOG_PERSISTENCE_PROVIDER
+        - name: RETAIL_CATALOG_PERSISTENCE_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CATALOG_PERSISTENCE_ENDPOINT
+        - name: RETAIL_CATALOG_PERSISTENCE_DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: MYSQL_DATABASE
+        - name: RETAIL_CATALOG_PERSISTENCE_USER
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: MYSQL_USER
+        - name: RETAIL_CATALOG_PERSISTENCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: retail-store-secrets
+              key: MYSQL_PASSWORD
+
+  carts: 
+    replicaCount: 1
+    image:
+      repository: cart
+      tag: 24e0312e63aaa6d6947d9e90ae507f3cacfd9ec9
+    service:
+      type: ClusterIP
+      port: 8080
+      targetPort: 8080
+      containerPort: 8080
+      readinessProbePath: /actuator/health
+      env:
+        - name: RETAIL_CART_PERSISTENCE_PROVIDER
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CART_PERSISTENCE_PROVIDER
+        - name: RETAIL_CART_PERSISTENCE_DYNAMODB_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CART_PERSISTENCE_DYNAMODB_ENDPOINT
+        - name: RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: AWS_ACCESS_KEY_ID
+        - name: AWS_REGION
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: AWS_REGION
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: retail-store-secrets
+              key: AWS_SECRET_ACCESS_KEY
+
+  orders: 
+    replicaCount: 1
+    image:
+      repository: orders
+      tag: 6d7cecfb3128a8d3a5d944ddaca9c406a06d7256
+    service:
+      type: ClusterIP
+      port: 8080
+      targetPort: 8080
+      containerPort: 8080
+      readinessProbePath: /actuator/health
+      env:
+        - name: RETAIL_ORDERS_PERSISTENCE_PROVIDER
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_ORDERS_PERSISTENCE_PROVIDER
+        - name: RETAIL_ORDERS_PERSISTENCE_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_ORDERS_PERSISTENCE_ENDPOINT
+        - name: RETAIL_ORDERS_MESSAGING_PROVIDER
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_ORDERS_MESSAGING_PROVIDER
+        - name: RETAIL_ORDERS_MESSAGING_RABBITMQ_ADDRESSES
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_ORDERS_MESSAGING_RABBITMQ_ADDRESSES
+        - name: RETAIL_ORDERS_PERSISTENCE_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: POSTGRES_DB
+        - name: RETAIL_ORDERS_PERSISTENCE_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: POSTGRES_USER
+        - name: RETAIL_ORDERS_MESSAGING_RABBITMQ_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RABBITMQ_DEFAULT_USER
+        - name: RETAIL_ORDERS_PERSISTENCE_PASSWORD
+          valueFrom: 
+            secretKeyRef:
+              name: retail-store-secrets
+              key: POSTGRES_PASSWORD
+        - name: RETAIL_ORDERS_MESSAGING_RABBITMQ_PASSWORD
+          valueFrom: 
+            secretKeyRef:
+              name: retail-store-secrets
+              key: RABBITMQ_DEFAULT_PASS
+
+  checkout: 
+    replicaCount: 1
+    image:
+      repository: checkout
+      tag: 9c4919f29072330a3ca40b5d3b060748460a1a1c
+    service:
+      type: ClusterIP
+      port: 8080
+      targetPort: 8080
+      containerPort: 8080
+      readinessProbePath: /health
+      env:
+        - name: RETAIL_CHECKOUT_PERSISTENCE_PROVIDER
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CHECKOUT_PERSISTENCE_PROVIDER
+        - name: RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CHECKOUT_PERSISTENCE_REDIS_URL
+        - name: RETAIL_CHECKOUT_ENDPOINTS_ORDERS
+          valueFrom:
+            configMapKeyRef:
+              name: retail-store-config
+              key: RETAIL_CHECKOUT_ENDPOINTS_ORDERS
+
+databases:
+  inCluster: 
+    enabled: true
+    storageClassName: ""
+    items:
+      catalog-db:
+        replicaCount: 1
+        image: mysql:8.4
+        service:
+          port: 3306
+          targetPort: 3306
+        containerPort: 3306
+        readinessProbe:
+          exec:
+            command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p$MYSQL_ROOT_PASSWORD"]
+        env: 
+          - name: MYSQL_DATABASE
+            valueFrom:
+              configMapKeyRef:
+                name: retail-store-config
+                key: MYSQL_DATABASE
+          - name: MYSQL_USER
+            valueFrom:
+              configMapKeyRef:
+                name: retail-store-config
+                key: MYSQL_USER
+          - name: MYSQL_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: retail-store-secrets
+                key: MYSQL_PASSWORD
+          - name: MYSQL_ROOT_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: retail-store-secrets
+                key: MYSQL_ROOT_PASSWORD
+        volume:
+          enabled: true
+          path: /var/lib/mysql
+          size: 1Gi
+
+      orders-db:
+        replicaCount: 1
+        image: postgres:18-alpine
+        service:
+          port: 5432
+          targetPort: 5432
+        containerPort: 5432
+        readinessProbe:
+          exec:
+            command: ["sh" , "-c", "pg_isready -U postgres -d orders"]
+        env:
+          - name: POSTGRES_USER
+            valueFrom:
+              configMapKeyRef:
+                name: retail-store-config
+                key: POSTGRES_USER
+          - name: POSTGRES_DB
+            valueFrom:
+              configMapKeyRef:
+                name: retail-store-config
+                key: POSTGRES_DB
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: retail-store-secrets
+                key: POSTGRES_PASSWORD
+        volume:
+          enabled: true
+          path: /var/lib/postgresql
+          size: 1Gi
+
+      carts-db:
+        replicaCount: 1
+        image: amazon/dynamodb-local
+        service:
+          port: 8000
+          targetPort: 8000
+        containerPort: 8000
+        command: ["java","-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
+        readinessProbe:
+          tcpSocket:
+            port: 8000
+        volume:
+          enabled: true
+          path: /home/dynamodblocal/data
+          size: 1Gi
+
+      orders-messaging:
+        replicaCount: 1
+        image: rabbitmq:3.9-alpine
+        service:
+          port: 5672
+          targetPort: 5672
+        containerPort: 5672
+        readinessProbe:
+          tcpSocket:
+            port: 5672
+        env:
+          - name: RABBITMQ_LOGS
+            value: "-"
+          - name: RABBITMQ_DEFAULT_USER
+            valueFrom:
+              configMapKeyRef:
+                name: retail-store-config
+                key: RABBITMQ_DEFAULT_USER
+          - name: RABBITMQ_DEFAULT_PASS
+            valueFrom:
+              secretKeyRef:
+                name: retail-store-secrets
+                key: RABBITMQ_DEFAULT_PASS
+
+      checkout-redis:
+        replicaCount: 1
+        image: redis:8-alpine
+        service:
+          port: 6379
+          targetPort: 6379
+        containerPort: 6379
+        readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+
+          
+

@@ -22,7 +22,7 @@ spec:
   selector:
     matchLabels:
       db: orders-db
-  serviceName: "order-db"
+  serviceName: "orders-db"
   replicas: 1
   template:
     metadata:

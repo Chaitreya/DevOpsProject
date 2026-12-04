@@ -1,0 +1,52 @@
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  type: {{ $svc.service.type }}
+  selector:
+    app: {{ $name }}
+  ports:
+    - protocol: TCP
+      port: {{ $svc.service.port }}
+      targetPort: 8080
+      {{- if eq $svc.service.type "NodePort" }}
+      nodePort: {{ $svc.service.nodePort }}
+      {{- end }}
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app: {{ $name }}
+spec:
+  replicas: {{ $svc.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels: 
+        app: {{ $name }}
+    spec: 
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.global.imageRegistry }}/{{ $svc.image.repository }}:{{ $svc.image.tag }}"
+          ports:
+            - containerPort: {{ $svc.service.containerPort }}
+          env:
+            {{- toYaml $svc.service.env | nindent 12}}
+          readinessProbe:
+            httpGet: 
+              path: {{ $svc.service.readinessProbePath }}
+              port: {{ $svc.service.containerPort }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+{{- end }}
