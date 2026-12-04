@@ -113,23 +113,22 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       
-      - name: Trivy High scan
-        uses: aquasecurity/trivy-action@v0.36.0
+      - name: Cache Trivy DB
+        uses: actions/cache@v4
         with:
-          image-ref: "ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}"
-          format: "table"
-          exit-code: 0
-          ignore-unfixed: true
-          severity: "HIGH"
+          path: ~/.cache/trivy
+          key: trivy-db-${{ github.run_id }}
+          restore-keys: |
+            trivy-db-
 
-      - name: Trivy Critical scan
+      - name: Trivy Scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}"
           format: "table"
           exit-code: 0
           ignore-unfixed: true
-          severity: "CRITICAL"
+          severity: "HIGH, CRITICAL"
       
       - name: Push image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
