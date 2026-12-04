@@ -10,3 +10,4 @@ RUN microdnf --releasever=latest upgrade -y \
 
 COPY helpers.js /artillery/helpers.js
 COPY scenario.yml /artillery/scenario.yml
+# trigger ci image tag sync
