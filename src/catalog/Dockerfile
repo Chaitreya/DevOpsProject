@@ -15,4 +15,4 @@ COPY --from=builder /app/main ./
 USER 65532:65532
 
 EXPOSE 8080
-CMD [ "./main" ]# trigger ci image tag sync
+CMD [ "./main" ]
