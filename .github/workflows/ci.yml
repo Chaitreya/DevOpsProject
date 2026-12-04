@@ -121,14 +121,15 @@ jobs:
           restore-keys: |
             trivy-db-
 
-      - name: Trivy Scan
+      - name: Trivy Vulnerability Scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "ghcr.io/chaitreya/${{ matrix.component }}:${{ github.sha }}"
           format: "table"
           exit-code: 0
           ignore-unfixed: true
-          severity: "HIGH, CRITICAL"
+          severity: "HIGH,CRITICAL"
+          db-repository: "ghcr.io/aquasecurity/trivy-db"
       
       - name: Push image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
