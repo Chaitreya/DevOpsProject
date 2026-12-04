@@ -10,9 +10,7 @@ spec:
     - protocol: TCP
       port: 8080
       targetPort: 8080
-
 ---
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,12 +25,12 @@ spec:
       app: orders
   template:
     metadata:
-      labels: 
+      labels:
         app: orders
-    spec: 
+    spec:
       containers:
         - name: orders
-          image: ghcr.io/chaitreya/orders:6d7cecfb3128a8d3a5d944ddaca9c406a06d7256
+          image: ghcr.io/chaitreya/orders:1fb7ebf8a1c2c3a0f89f8aff4b8ada8370c9703a
           ports:
             - containerPort: 8080
           env:
@@ -72,17 +70,17 @@ spec:
                   name: retail-store-config
                   key: RABBITMQ_DEFAULT_USER
             - name: RETAIL_ORDERS_PERSISTENCE_PASSWORD
-              valueFrom: 
+              valueFrom:
                 secretKeyRef:
                   name: retail-store-secrets
                   key: POSTGRES_PASSWORD
             - name: RETAIL_ORDERS_MESSAGING_RABBITMQ_PASSWORD
-              valueFrom: 
+              valueFrom:
                 secretKeyRef:
                   name: retail-store-secrets
                   key: RABBITMQ_DEFAULT_PASS
           readinessProbe:
-            httpGet: 
+            httpGet:
               path: /actuator/health
               port: 8080
             initialDelaySeconds: 20

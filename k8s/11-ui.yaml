@@ -12,9 +12,7 @@ spec:
       port: 80
       targetPort: 8080
       nodePort: 30001
-
 ---
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,12 +27,12 @@ spec:
       app: ui
   template:
     metadata:
-      labels: 
+      labels:
         app: ui
-    spec: 
+    spec:
       containers:
         - name: ui
-          image: ghcr.io/chaitreya/ui:3401c8d15541de5118cf996e54c17751aef81507
+          image: ghcr.io/chaitreya/ui:1fb7ebf8a1c2c3a0f89f8aff4b8ada8370c9703a
           ports:
             - containerPort: 8080
           env:
@@ -59,7 +57,7 @@ spec:
                   name: retail-store-config
                   key: RETAIL_CHECKOUT_ENDPOINTS_ORDERS
           readinessProbe:
-            httpGet: 
+            httpGet:
               path: /actuator/health
               port: 8080
             initialDelaySeconds: 20

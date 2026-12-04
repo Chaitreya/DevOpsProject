@@ -30,7 +30,7 @@ spec:
     spec:
       containers:
         - name: carts
-          image: ghcr.io/chaitreya/cart:24e0312e63aaa6d6947d9e90ae507f3cacfd9ec9
+          image: ghcr.io/chaitreya/cart:1fb7ebf8a1c2c3a0f89f8aff4b8ada8370c9703a
           ports:
             - containerPort: 8080
           env:

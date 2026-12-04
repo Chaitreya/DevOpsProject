@@ -30,7 +30,7 @@ spec:
     spec:
       containers:
         - name: checkout
-          image: ghcr.io/chaitreya/checkout:9c4919f29072330a3ca40b5d3b060748460a1a1c
+          image: ghcr.io/chaitreya/checkout:1fb7ebf8a1c2c3a0f89f8aff4b8ada8370c9703a
           ports:
             - containerPort: 8080
           env:
