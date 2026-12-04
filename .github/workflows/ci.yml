@@ -36,6 +36,23 @@ jobs:
             docker run --rm -i hadolint/hadolint < "$df"
           done
 
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+
+      - name: Build Dependencies & Lint
+        run: |
+          helm dependency build ./charts/retail-store
+          helm lint ./charts/retail-store --strict --with-subcharts
+          helm lint ./charts/retail-store --strict -f ./charts/retail-store/values.yaml
+
+      - name: Validate Rendered manifests
+        run: |
+          docker run --rm -i ghcr.io/yannh/kubeconform:latest -strict -summary < <(
+            helm template my-app ./charts/retail-store -f ./charts/retail-store/values.yaml
+          )
+
+        
+
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
@@ -141,13 +158,31 @@ jobs:
             done
           done
 
+      - name: Update Helm Chart Deployment images 
+        env:  
+          CHANGES: ${{ needs.detect-changes.outputs.changes }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          echo "$CHANGES" | jq -r '.[]' | while IFS= read -r component; do
+            if [ "$component" = "cart" ]; then
+              service="carts"
+            else
+              service="$component"
+            fi
+
+            SERVICE="$service" yq -i '
+              .services[strenv(SERVICE)].image.tag = strenv(IMAGE_TAG)
+            ' charts/retail-store/values.yaml
+          done
+
+
       - name: Commit and push updated manifests
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add k8s/
+          git add k8s/ charts/retail-store/values.yaml
           if ! git diff --cached --quiet; then
-            git commit -m "chore(k8s): update image tags to ${{ github.sha }} [skip ci]"
+            git commit -m "chore(k8s and helm charts): update image tags to ${{ github.sha }} [skip ci]"
             git push
           fi
