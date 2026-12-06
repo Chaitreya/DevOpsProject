@@ -1,0 +1,17 @@
+{{- if .Values.metrics.enabled }}
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ $name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  endpoints:
+    - port: http
+      path: {{ $svc.service.metricsPath | default "/metrics" }}
+      interval: {{ $.Values.metrics.interval | default "15s" }}
+{{- end }}
+{{- end }}

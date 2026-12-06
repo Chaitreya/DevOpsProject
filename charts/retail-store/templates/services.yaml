@@ -9,7 +9,8 @@ spec:
   selector:
     app: {{ $name }}
   ports:
-    - protocol: TCP
+    - name: http
+      protocol: TCP
       port: {{ $svc.service.port }}
       targetPort: 8080
       {{- if eq $svc.service.type "NodePort" }}

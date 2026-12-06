@@ -1,5 +1,10 @@
 global:
   imageRegistry: ghcr.io/chaitreya
+
+metrics:
+  enabled: true
+  interval: 15s
+
 config:
   MYSQL_DATABASE: "catalogdb"
   MYSQL_USER: "catalog_user"
@@ -41,6 +46,7 @@ services:
       targetPort: 8080
       nodePort: 30001
       containerPort: 8080
+      metricsPath: /actuator/prometheus
       readinessProbePath: /actuator/health
       env:
         - name: RETAIL_UI_ENDPOINTS_CATALOG
@@ -73,6 +79,7 @@ services:
       port: 8080
       targetPort: 8080
       containerPort: 8080
+      metricsPath: /metrics
       readinessProbePath: /health
       env:
         - name: RETAIL_CATALOG_PERSISTENCE_PROVIDER
@@ -110,6 +117,7 @@ services:
       port: 8080
       targetPort: 8080
       containerPort: 8080
+      metricsPath: /actuator/prometheus
       readinessProbePath: /actuator/health
       env:
         - name: RETAIL_CART_PERSISTENCE_PROVIDER
@@ -152,6 +160,7 @@ services:
       port: 8080
       targetPort: 8080
       containerPort: 8080
+      metricsPath: /actuator/prometheus
       readinessProbePath: /actuator/health
       env:
         - name: RETAIL_ORDERS_PERSISTENCE_PROVIDER
@@ -209,6 +218,7 @@ services:
       port: 8080
       targetPort: 8080
       containerPort: 8080
+      metricsPath: /metrics
       readinessProbePath: /health
       env:
         - name: RETAIL_CHECKOUT_PERSISTENCE_PROVIDER
