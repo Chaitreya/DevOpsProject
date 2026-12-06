@@ -14,6 +14,8 @@ spec:
     helm:
       releaseName: monitoring
       valuesObject:
+        nodeExporter:
+          enabled: false
         prometheus:
           prometheusSpec:
             serviceMonitorSelectorNilUsesHelmValues: false
