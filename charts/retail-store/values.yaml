@@ -34,7 +34,7 @@ services:
     replicaCount: 1
     image:
       repository: ui
-      tag: "1fb7ebf8a1c2c3a0f89f8aff4b8ada8370c9703a"
+      tag: "e6236fa4eccb050d1b20135be3c6b338a52dbab6"
     service:
       type: NodePort
       port: 80
