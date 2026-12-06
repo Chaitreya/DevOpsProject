@@ -47,9 +47,14 @@ jobs:
 
       - name: Validate Rendered manifests
         run: |
-          docker run --rm -i ghcr.io/yannh/kubeconform:latest -strict -summary < <(
-            helm template my-app ./charts/retail-store -f ./charts/retail-store/values.yaml
-          )
+          docker run --rm -i ghcr.io/yannh/kubeconform:latest \
+            -strict \
+            -summary \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            < <(
+              helm template my-app ./charts/retail-store -f ./charts/retail-store/values.yaml
+            )
 
         
 
